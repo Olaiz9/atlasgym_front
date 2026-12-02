@@ -3,7 +3,7 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, KeyRound, Send } from "lucide-react";
+import { ChevronLeft, Copy, KeyRound, Send } from "lucide-react";
 import { useAppData } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { AccesoRestringido } from "@/components/acceso-restringido";
@@ -271,6 +271,16 @@ export default function FichaAlumnoPage({ params }: { params: Promise<{ id: stri
     }
   };
 
+  const copiarAcceso = async () => {
+    if (!credencialTemporal) return;
+    try {
+      await navigator.clipboard.writeText(mensajeAcceso(credencialTemporal.usuario, credencialTemporal.clave));
+      toast("Acceso copiado. Pegalo en el chat con el socio.", "success");
+    } catch {
+      toast("No se pudo copiar. Pasale el usuario y la clave que ves en pantalla.", "error");
+    }
+  };
+
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-3.5 px-5 pb-28 pt-4 md:gap-6 md:px-14 md:pb-16 md:pt-10">
       <header className="-mx-2 flex items-center justify-between">
@@ -310,14 +320,6 @@ export default function FichaAlumnoPage({ params }: { params: Promise<{ id: stri
             <WhatsAppIcon className="size-[18px] shrink-0 fill-current" />
             {debeCuota ? "Recordar cuota" : "WhatsApp"}
           </a>
-          <a
-            href={construirUrlWaMe(celular, mensajeAcceso(alumno.usuario || alumno.dni || "-", alumno.dni ? alumno.dni.replace(/\D/g, "") : "tu DNI"))}
-            target="atlas_whatsapp_tab"
-            rel="noopener noreferrer"
-            className={claseBotonLinea}
-          >
-            Enviar acceso (DNI)
-          </a>
         </div>
       )}
 
@@ -331,11 +333,18 @@ export default function FichaAlumnoPage({ params }: { params: Promise<{ id: stri
           <p className="mt-2 text-[13px] text-slate-400">
             Pasásela al socio ahora: por seguridad no se vuelve a mostrar. En su primer ingreso va a tener que elegir una clave propia. Si la pierde, generá otra.
           </p>
-          {celular && (
-            <a href={construirUrlWaMe(celular, mensajeAcceso(credencialTemporal.usuario, credencialTemporal.clave))} target="atlas_whatsapp_tab" rel="noopener noreferrer" className={`mt-3 ${claseBotonLinea}`}>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 md:max-w-md">
+            <a href={construirUrlWaMe(celular, mensajeAcceso(credencialTemporal.usuario, credencialTemporal.clave))} target="atlas_whatsapp_tab" rel="noopener noreferrer" className={claseBotonLinea}>
               <Send className="size-4" />
-              Enviar acceso por WhatsApp
+              Enviar por WhatsApp
             </a>
+            <button type="button" onClick={copiarAcceso} className={claseBotonLinea}>
+              <Copy className="size-4" />
+              Copiar
+            </button>
+          </div>
+          {!celular && (
+            <p className="mt-2 text-[13px] text-slate-400">No tiene celular cargado: WhatsApp te va a pedir elegir el contacto.</p>
           )}
         </section>
       )}
