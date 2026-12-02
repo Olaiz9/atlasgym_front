@@ -4,7 +4,7 @@ import { useState } from "react";
 import { MessageCircle, Copy, Check } from "lucide-react";
 import { construirLinkWhatsapp } from "@/lib/validators";
 import { Field, soloNumerosLocal } from "./field";
-import { mensajePagoTemplate, mensajeBienvenidaTemplate, generarPassword } from "./modal-registrar-pago";
+import { mensajePagoTemplate, mensajeBienvenidaTemplate, generarPassword } from "./mensajes-pago";
 
 // ---------- Subcomponente: Notificación por WhatsApp ----------
 export function SeccionNotificarWhatsapp({
@@ -74,7 +74,7 @@ export function SeccionNotificarWhatsapp({
         .catch(() => {});
     }
     try {
-      navigator.clipboard.writeText(mensaje);
+      navigator.clipboard.writeText(mensaje).catch(() => {});
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2500);
     } catch {}

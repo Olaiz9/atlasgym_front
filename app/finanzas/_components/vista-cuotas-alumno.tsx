@@ -56,7 +56,7 @@ export function VistaCuotasAlumno({ usuario }: { usuario: UsuarioSesion }) {
 
   const copiarAlias = () => {
     if (!datosCobro.alias) return;
-    navigator.clipboard.writeText(datosCobro.alias);
+    navigator.clipboard.writeText(datosCobro.alias).catch(() => {});
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2000);
   };
