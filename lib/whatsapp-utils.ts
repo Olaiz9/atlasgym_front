@@ -69,9 +69,10 @@ export function tieneCelularWhatsappValido(celular?: string | null): boolean {
 /**
  * Construye un enlace universal `https://wa.me/...` que abre la app nativa en celulares
  * y WhatsApp Desktop / WhatsApp Web en notebooks sin pasos intermedios.
+ * Sin celular, WhatsApp abre con el mensaje escrito y pide elegir el contacto.
  */
-export function construirUrlWaMe(celular: string, mensaje: string): string {
-  const numero = normalizarCelularWhatsappAR(celular);
+export function construirUrlWaMe(celular: string | null, mensaje: string): string {
+  const numero = celular ? normalizarCelularWhatsappAR(celular) : "";
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
 
