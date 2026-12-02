@@ -17,7 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { useDebounce } from "@/lib/use-debounce";
 import { descargarCSV } from "@/lib/export-utils";
 import { apiSimularImportacionAlumnos } from "@/lib/api-client";
-import { construirUrlWaMe, mensajeCredencialesBienvenidaWhatsapp, mensajeRecordatorioCuotaWhatsapp, tieneCelularWhatsappValido } from "@/lib/whatsapp-utils";
+import { construirUrlWaMe, mensajeRecordatorioCuotaWhatsapp, tieneCelularWhatsappValido } from "@/lib/whatsapp-utils";
 import { Alumno, EstadoCuenta, ESTADO_CUENTA_LABEL, mesesAdeudados, RegistroAsistencia, saldosDeSeniaPorAlumno } from "@/lib/types";
 import { Avatar } from './_components/avatar';
 import { ModalImportarAlumnosCsv } from './_components/modal-importar-alumnos-csv';
@@ -181,8 +181,6 @@ export default function AlumnosPage() {
     );
   }
 
-  const urlPortal = typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
-
   const reactivar = (alumno: Alumno) => {
     actualizarAlumno(alumno.id, { activo: true });
     toast(`Alumno "${alumno.nombre}" reactivado con éxito`, "success");
@@ -204,12 +202,7 @@ export default function AlumnosPage() {
           montoTotal: planDe(alumno)?.precio,
           aliasPago: datosCobro.alias,
         })
-      : mensajeCredencialesBienvenidaWhatsapp({
-          nombre: alumno.nombre,
-          usuario: alumno.usuario || alumno.dni || "-",
-          claveInicial: alumno.dni ? alumno.dni.replace(/\D/g, "") : "tu DNI",
-          urlPortal,
-        });
+      : `Hola ${alumno.nombre.split(" ")[0]}! Te escribimos desde ATLAS Gym.`;
     return { debe, href: construirUrlWaMe(alumno.celular, mensaje) };
   };
 
@@ -402,7 +395,7 @@ export default function AlumnosPage() {
                               href={wa.href}
                               target="atlas_whatsapp_tab"
                               rel="noopener noreferrer"
-                              title={wa.debe ? `Recordar cuota por WhatsApp a ${alumno.nombre}` : `Enviar acceso del portal por WhatsApp a ${alumno.nombre}`}
+                              title={wa.debe ? `Recordar cuota por WhatsApp a ${alumno.nombre}` : `WhatsApp a ${alumno.nombre}`}
                               aria-label={`WhatsApp a ${alumno.nombre}`}
                               className={claseIcono}
                             >
