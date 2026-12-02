@@ -17,8 +17,6 @@ import {
 import { WhatsAppIcon } from "@/components/icons/brand-icons";
 import { Separador } from "./separador";
 
-const ESTADO_STYLES = ESTADO_PAGO_STYLES;
-
 // ---------- Vista dedicada para el Alumno (Mis Cuotas) ----------
 export function VistaCuotasAlumno({ usuario }: { usuario: UsuarioSesion }) {
   const { alumnos, getPagosDeAlumno, getEstadoCuenta, planes, datosCobro } = useAppData();
@@ -189,7 +187,7 @@ export function VistaCuotasAlumno({ usuario }: { usuario: UsuarioSesion }) {
                     {esParcial && <p className="text-[13px] text-amber-400">Resta ${obtenerSaldoPendientePago(pago).toLocaleString("es-AR")}</p>}
                   </div>
                   <span className="tabular-nums text-slate-100">${(esParcial ? obtenerMontoRecaudadoPago(pago) : pago.monto).toLocaleString("es-AR")}</span>
-                  <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold ${ESTADO_STYLES[pago.estado]}`}>
+                  <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold ${ESTADO_PAGO_STYLES[pago.estado]}`}>
                     <Icono className="size-3.5" aria-hidden="true" />
                     {etiquetaPago(pago)}
                   </span>

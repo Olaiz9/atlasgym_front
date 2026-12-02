@@ -23,6 +23,7 @@ import {
 } from "@/lib/types";
 import { Field } from "./field";
 import { Separador } from "./separador";
+import { claseFondoHoja, claseHoja } from "./clases-hoja";
 import { SeccionNotificarWhatsapp } from "./seccion-notificar-whatsapp";
 import { generarPassword } from "./mensajes-pago";
 
@@ -36,18 +37,10 @@ const OPCIONES_VIGENCIA_MESES: { value: number; label: string }[] = [
 
 export type CobroPreseleccionado = { alumnoId: string; periodo?: string; meses?: number };
 
-const claseFondoHoja =
-  "fixed inset-0 z-50 flex items-end justify-center bg-[#060D1F]/80 backdrop-blur-sm md:items-center md:p-4";
-const claseHoja =
-  "flex max-h-[92dvh] w-full min-w-0 flex-col rounded-t-3xl bg-[#13254A] text-slate-100 shadow-2xl md:max-h-[90vh] md:max-w-md md:rounded-3xl";
 const claseCampoHoja =
   "h-11 w-full rounded-xl border border-[#2A4677] bg-[#0E1B36] px-3 text-[15px] text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400";
 const claseMontoGrande =
   "min-w-0 flex-1 bg-transparent font-display text-4xl font-bold text-slate-100 outline-none";
-
-function mesActualISO() {
-  return periodoMesActual();
-}
 
 function sugerirUsuarioAlumno(alumno?: Alumno): string {
   if (!alumno) return "";
@@ -119,7 +112,7 @@ export function ModalRegistrarPago({
     plan: inicial.planNombre,
     monto: inicial.planPrecio ? String(Number(inicial.planPrecio) * mesesIniciales) : "",
     fecha: fechaLocalHoy(),
-    periodoMes: preseleccion?.periodo ?? mesActualISO(),
+    periodoMes: preseleccion?.periodo ?? periodoMesActual(),
     cantidadMeses: mesesIniciales,
     metodo: "Efectivo",
     estado: "PAGADO" as EstadoPago,
@@ -157,7 +150,7 @@ export function ModalRegistrarPago({
 
   const [cambiandoAlumno, setCambiandoAlumno] = useState(!preseleccion);
 
-  const mesActual = mesActualISO();
+  const mesActual = periodoMesActual();
   const mesAnterior = sumarMesesPeriodo(mesActual, -1);
 
   const periodoInicioEfectivo = form.periodoMes || form.fecha.slice(0, 7);

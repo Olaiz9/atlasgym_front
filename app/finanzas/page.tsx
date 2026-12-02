@@ -32,12 +32,6 @@ const FILTROS: { label: string; value: EstadoPago | "TODOS" }[] = [
   { label: "Anulados", value: "ANULADO" },
 ];
 
-const ESTADO_STYLES = ESTADO_PAGO_STYLES;
-
-function mesActualISO() {
-  return periodoMesActual();
-}
-
 export default function FinanzasPage() {
   const {
     alumnos,
@@ -58,7 +52,7 @@ export default function FinanzasPage() {
   const { toast } = useToast();
   const [modalDatosCobro, setModalDatosCobro] = useState(false);
 
-  const [mes, setMes] = useState<string>(() => mesActualISO());
+  const [mes, setMes] = useState<string>(() => periodoMesActual());
   const [verTodos, setVerTodos] = useState(false);
   const [filtro, setFiltro] = useState<EstadoPago | "TODOS">("TODOS");
   const [filtroMetodo, setFiltroMetodo] = useState<string>("TODOS");
@@ -324,7 +318,7 @@ export default function FinanzasPage() {
           <button
             type="button"
             onClick={() => {
-              setMes(mesActualISO());
+              setMes(periodoMesActual());
               setVerTodos(false);
             }}
             className="h-11 rounded-full border border-slate-800 px-4 text-sm font-medium text-slate-300 hover:bg-slate-900"
@@ -557,7 +551,7 @@ export default function FinanzasPage() {
                             aria-label="Cambiar estado del pago"
                             value={pago.estado}
                             onChange={(e) => setCambioEstado({ pago, estado: e.target.value as EstadoPago })}
-                            className={`cursor-pointer appearance-none bg-transparent pr-5 text-sm outline-none ${ESTADO_STYLES[pago.estado]}`}
+                            className={`cursor-pointer appearance-none bg-transparent pr-5 text-sm outline-none ${ESTADO_PAGO_STYLES[pago.estado]}`}
                           >
                             <option value="PAGADO" className="bg-slate-900 text-white">Pagado</option>
                             <option value="PENDIENTE" className="bg-slate-900 text-white">Pendiente</option>

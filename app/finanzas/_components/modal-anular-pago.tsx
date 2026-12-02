@@ -4,14 +4,10 @@ import { useState } from "react";
 import { formatearMes } from "@/lib/date-utils";
 import { Pago, obtenerMontoRecaudadoPago } from "@/lib/types";
 import { Separador } from "./separador";
+import { claseFondoHoja, claseHoja } from "./clases-hoja";
 
 const MOTIVO_OTRO = "Otro motivo";
 const MOTIVOS_ANULACION_RAPIDOS = ["Cargado por error", "Monto incorrecto", "Socio equivocado", MOTIVO_OTRO];
-
-const claseFondoHoja =
-  "fixed inset-0 z-50 flex items-end justify-center bg-[#060D1F]/80 backdrop-blur-sm md:items-center md:p-4";
-const claseHoja =
-  "flex max-h-[92dvh] w-full min-w-0 flex-col rounded-t-3xl bg-[#13254A] text-slate-100 shadow-2xl md:max-h-[90vh] md:max-w-md md:rounded-3xl";
 
 // ---------- Modal: Anulación auditada con motivo obligatorio ----------
 export function ModalAnularPago({
