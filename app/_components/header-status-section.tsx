@@ -4,7 +4,6 @@ import { NotificacionesDropdown } from '@/components/notificaciones-dropdown';
 import { BotonPerfilMovil } from '@/components/modal-perfil';
 import { capitalizar } from './capitalizar';
 
-
 export function HeaderStatusSection({
   cantNoLeidos,
   fechaHoy,

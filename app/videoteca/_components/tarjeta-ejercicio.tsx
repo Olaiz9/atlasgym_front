@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { VideoTecnica } from '@/lib/types';
 import { Play, Trash2 } from 'lucide-react';
 
-
-
 /**
  * Tarjeta de Ejercicio de Carga Instantánea (0 ms):
  * - No descarga el GIF pesado inmediatamente en mount para no saturar la red.

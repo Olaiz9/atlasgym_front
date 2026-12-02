@@ -5,8 +5,6 @@ import { VideoTecnica } from '@/lib/types';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-
-
 export function ModalNuevoVideo({
   onCerrar,
   onGuardar,

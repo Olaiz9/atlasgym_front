@@ -2,8 +2,6 @@
 
 import { type SemanaAlumno } from '@/lib/asistencia-utils';
 
-
-
 export function TuSemana({ semana, entrenosMes, ultimaVisita }: { semana: SemanaAlumno; entrenosMes: number; ultimaVisita?: string | null }) {
   const resumen =
     semana.limite == null

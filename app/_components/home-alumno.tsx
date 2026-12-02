@@ -16,7 +16,6 @@ import { capitalizar } from './capitalizar';
 import { Separador } from './separador';
 import { TuSemana } from './tu-semana';
 
-
 // ---------- Home personalizado para el Alumno ----------
 export function HomeAlumno({ usuario, fechaHoy }: { usuario: UsuarioSesion; fechaHoy: Date | null }) {
   const { alumnos, planes, asistencias, sesionesEntrenamiento, getEstadoCuenta, getPagosDeAlumno, getRutinaDeAlumno, getAvisosParaUsuario } = useAppData()
