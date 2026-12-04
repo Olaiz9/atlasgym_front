@@ -618,7 +618,13 @@ function useGymStore(): AppDataContextValue {
       if (!isApiRuntimeEnabled()) return;
 
       try {
-        // 1. Endpoints públicos (Planes y Videoteca)
+        // Todo pide sesión en el back (planes y videoteca también): sin JWT no se consulta nada.
+        const token = getStoredJwtToken();
+        const usuarioEfectivo = sesionActiva;
+
+        if (!token || !usuarioEfectivo) return;
+
+        // 1. Catálogos (Planes y Videoteca)
         const [planesDto, videosDto] = await Promise.all([
           apiGetPlanes().catch(() => null),
           apiGetVideoteca().catch(() => null),
@@ -635,12 +641,6 @@ function useGymStore(): AppDataContextValue {
         if (Array.isArray(videosDto)) {
           setVideosTecnica(videosDto.map(mapVideoDtoToFront));
         }
-
-        // 2. Verificar que exista un JWT válido antes de solicitar colecciones protegidas
-        const token = getStoredJwtToken();
-        const usuarioEfectivo = sesionActiva;
-
-        if (!token || !usuarioEfectivo) return;
 
         // Datos de cobro vigentes (alias editable por los titulares)
         apiGetConfiguracionCobro()
