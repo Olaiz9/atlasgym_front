@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { MessageCircle, Copy, Check } from "lucide-react";
-import { construirLinkWhatsapp } from "@/lib/validators";
-import { Field, soloNumerosLocal } from "./field";
+import { construirLinkWhatsapp, soloNumeros } from "@/lib/validators";
+import { Field } from "./field";
 import { mensajePagoTemplate, mensajeBienvenidaTemplate, generarPassword } from "./mensajes-pago";
 
 // ---------- Subcomponente: Notificación por WhatsApp ----------
@@ -96,7 +96,7 @@ export function SeccionNotificarWhatsapp({
           type="tel"
           inputMode="numeric"
           value={celular}
-          onChange={(e) => onCelularChange(soloNumerosLocal(e.target.value).slice(0, 13))}
+          onChange={(e) => onCelularChange(soloNumeros(e.target.value).slice(0, 13))}
           maxLength={13}
           className="w-full px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 text-white placeholder-slate-500 text-sm"
           placeholder="Ej. 2611234567 o 5492611234567"

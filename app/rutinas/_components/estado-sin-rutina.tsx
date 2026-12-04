@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { CONTACTO_ATLAS } from '@/lib/constants'
+import { UsuarioSesion } from '@/lib/types'
 import { Dumbbell } from 'lucide-react'
 
 // ── Estado cuando el Alumno no tiene Rutina Asignada ─────────────────────────
-export function EstadoSinRutina({ usuario }: { usuario: any }) {
+export function EstadoSinRutina({ usuario }: { usuario: UsuarioSesion }) {
   const nombre = usuario?.nombre ? usuario.nombre.split(' ')[0] : 'Alumno'
   const mensajeWhatsapp = encodeURIComponent(
     `Hola! Soy ${usuario?.nombre || 'alumno'} de ATLAS Gym. Quería consultar con un coach sobre la asignación de mi rutina de entrenamiento.`

@@ -50,7 +50,7 @@ export function VistaCuotasAlumno({ usuario }: { usuario: UsuarioSesion }) {
   const planEncontrado = planes.find(
     (p) => p.id === alumno.planId || p.nombre.toLowerCase() === alumno.plan.toLowerCase()
   );
-  const planMonto = planEncontrado ? planEncontrado.precio : (ultimoPago ? ultimoPago.monto : 15000);
+  const planMonto = planEncontrado ? planEncontrado.precio : ultimoPago?.monto;
 
   const copiarAlias = () => {
     if (!datosCobro.alias) return;
@@ -123,7 +123,7 @@ export function VistaCuotasAlumno({ usuario }: { usuario: UsuarioSesion }) {
         </div>
         <div className="flex items-center justify-between gap-4 py-3 text-[15px]">
           <span className="text-slate-400">Valor</span>
-          <span className="font-display text-xl font-bold text-slate-100">${planMonto.toLocaleString("es-AR")} / mes</span>
+          <span className="font-display text-xl font-bold text-slate-100">{planMonto === undefined ? "A consultar" : `$${planMonto.toLocaleString("es-AR")} / mes`}</span>
         </div>
       </section>
 

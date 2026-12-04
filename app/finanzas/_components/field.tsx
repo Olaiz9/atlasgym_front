@@ -1,9 +1,5 @@
 "use client";
 
-export function soloNumerosLocal(valor: string) {
-  return valor.replace(/[^0-9]/g, "");
-}
-
 export function Field({
   label,
   children,
