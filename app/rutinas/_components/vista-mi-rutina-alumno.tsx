@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useAppData } from '@/lib/store'
-import { Rutina, Ejercicio, RegistroSerie, SesionEjercicio } from '@/lib/types'
+import { Rutina, Ejercicio, RegistroSerie, SesionEjercicio, UsuarioSesion } from '@/lib/types'
 import { ejercicioDeSesionPrevia, obtenerBorradorEntrenamiento, diaInicialDeRutina, limpiarBorradoresObsoletos, getClaveBorradorEntrenamiento } from '@/lib/rutina-utils'
 import { fechaLocalHoy } from '@/lib/date-utils'
 import { reproducirSonidoFinDescanso, desbloquearAudioDescanso } from '@/lib/asistencia-utils'
@@ -24,9 +24,9 @@ import { PanelEjercicio } from './panel-ejercicio'
 import { ModalConfirmarIncompleto } from './modal-confirmar-incompleto'
 
 // ── Vista dedicada para el Alumno en Rutinas ────────────────────────────────
-export function VistaMiRutinaAlumno({ rutina, usuario }: { rutina: Rutina; usuario: any }) {
+export function VistaMiRutinaAlumno({ rutina, usuario }: { rutina: Rutina; usuario: UsuarioSesion }) {
   const { guardarSesion, getUltimaSesion, sesionesEntrenamiento, videosTecnica } = useAppData()
-  const alumnoId = usuario?.alumnoId || 'a1'
+  const alumnoId = usuario.alumnoId ?? ''
 
   // Clave de almacenamiento local para persistir el progreso en curso del alumno
   const claveBorrador = useMemo(
@@ -167,7 +167,7 @@ export function VistaMiRutinaAlumno({ rutina, usuario }: { rutina: Rutina; usuar
       // Si por alguna razón el nuevo día no tiene estado aún, inicializarlo sin tocar los demás
       setSeriesPorDia((prev) => {
         if (prev[nuevoDia.id]) return prev
-        const prevDia = getUltimaSesion(usuario.alumnoId || 'a1', rutina.id, nuevoDia.id)
+        const prevDia = getUltimaSesion(alumnoId, rutina.id, nuevoDia.id)
         const diaInicial: Record<string, RegistroSerie[]> = {}
         nuevoDia.ejercicios.forEach((ej) => {
           const prevEj = ejercicioDeSesionPrevia(prevDia?.ejercicios, ej)
@@ -181,7 +181,7 @@ export function VistaMiRutinaAlumno({ rutina, usuario }: { rutina: Rutina; usuar
         return { ...prev, [nuevoDia.id]: diaInicial }
       })
     },
-    [rutina, getUltimaSesion, usuario.alumnoId]
+    [rutina, getUltimaSesion, alumnoId]
   )
 
   const handleChangeSeries = useCallback((ejercicioId: string, series: RegistroSerie[]) => {

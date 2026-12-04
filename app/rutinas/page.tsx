@@ -24,7 +24,7 @@ import { ModalNuevaRutina } from './_components/modal-nueva-rutina'
 import { EstadoSinRutina } from './_components/estado-sin-rutina'
 import { VistaMiRutinaAlumno } from './_components/vista-mi-rutina-alumno'
 
-const OBJETIVOS = ['TODOS', 'Hipertrofia', 'Fuerza', 'Adaptación', 'Funcional']
+const OBJETIVOS = ['TODOS', 'Hipertrofia', 'Fuerza', 'Adaptación', 'Funcional', 'Definición']
 
 export default function RutinasPage() {
   const { rutinas, alumnos, videosTecnica, usuarioActual, agregarRutina, actualizarRutina, asignarRutinaAAlumno, eliminarRutina, getRutinaDeAlumno } =
@@ -395,8 +395,4 @@ export default function RutinasPage() {
       )}
     </div>
   )
-}
-
-function Separador() {
-  return <span aria-hidden="true" className="mx-1.5 text-slate-600">|</span>
 }

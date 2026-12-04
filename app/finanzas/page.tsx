@@ -12,6 +12,7 @@ import { construirUrlWaMe, mensajeRecordatorioCuotaWhatsapp, tieneCelularWhatsap
 import { WhatsAppIcon } from "@/components/icons/brand-icons";
 import { useToast } from "@/components/ui/toast";
 import { useDebounce } from "@/lib/use-debounce";
+import { useEscapeKey } from "@/lib/use-escape-key";
 import { alumnoDePagoEstaDeBaja, nombreDelPago } from "@/lib/pago-historial";
 import { descargarCSV } from "@/lib/export-utils";
 import { SelectorMes } from "./_components/selector-mes";
@@ -130,17 +131,13 @@ export default function FinanzasPage() {
     return pagosFiltrados.slice(inicio, inicio + elementosPorPagina);
   }, [pagosFiltrados, paginaActual, elementosPorPagina]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setModalAbierto(false); setDniPreseleccionado(null);
-        setPagoAAnular(null);
-        setPagoACompletar(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  useEscapeKey(() => {
+    setModalAbierto(false); setDniPreseleccionado(null);
+    setPagoAAnular(null);
+    setPagoACompletar(null);
+    setModalDatosCobro(false);
+    setCambioEstado(null);
+  }, modalAbierto || !!pagoAAnular || !!pagoACompletar || modalDatosCobro || !!cambioEstado);
 
   // La ficha del socio llega con ?cobrarSocio=<id>&periodo=YYYY-MM&meses=N o ?completar=<idPago>
   useEffect(() => {
