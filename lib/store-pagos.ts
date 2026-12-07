@@ -25,6 +25,7 @@ import {
   isApiRuntimeEnabled,
 } from "./api-client";
 import {
+  type BackendPagoDto,
   mapPagoDtoToFront,
   mapPagoFrontToRequestDto,
   parseNumericId,
@@ -240,6 +241,40 @@ export function usePagos({
     []
   );
 
+  const sincronizarCambioPago = useCallback(
+    async (
+      id: string,
+      pagoRespaldo: Pago | undefined,
+      peticionApi: () => Promise<BackendPagoDto>,
+      accionError: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const dto = await peticionApi();
+        const mapeado = mapPagoDtoToFront(dto);
+        setPagos((prev) => {
+          const actualizados = prev.map((p) => (p.id === id ? mapeado : p));
+          if (mapeado.alumnoId) {
+            sincronizarEstadoEnAsistenciasHoy(mapeado.alumnoId, actualizados);
+          }
+          return actualizados;
+        });
+        return { ok: true };
+      } catch (err: unknown) {
+        if (pagoRespaldo) {
+          setPagos((prev) => {
+            const restaurados = prev.map((p) => (p.id === id ? pagoRespaldo : p));
+            sincronizarEstadoEnAsistenciasHoy(pagoRespaldo.alumnoId, restaurados);
+            return restaurados;
+          });
+        }
+        const msg = formatearMensajeErrorSync(accionError, err);
+        reportarErrorSync(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [sincronizarEstadoEnAsistenciasHoy, reportarErrorSync]
+  );
+
   const completarSaldoPago = useCallback(
     async (id: string, metodo?: string): Promise<{ ok: boolean; error?: string }> => {
       let pagoRespaldo: Pago | undefined;
@@ -277,33 +312,17 @@ export function usePagos({
 
       const numId = parseNumericId(id);
       if (numId != null && isApiRuntimeEnabled() && getStoredJwtToken()) {
-        try {
-          const dto = await apiCompletarSaldoPago(numId, metodo);
-          const mapeado = mapPagoDtoToFront(dto);
-          setPagos((prev) => {
-            const actualizados = prev.map((p) => (p.id === id ? mapeado : p));
-            if (mapeado.alumnoId) {
-              sincronizarEstadoEnAsistenciasHoy(mapeado.alumnoId, actualizados);
-            }
-            return actualizados;
-          });
-        } catch (err: unknown) {
-          if (pagoRespaldo) {
-            setPagos((prev) => {
-              const restaurados = prev.map((p) => (p.id === id ? pagoRespaldo! : p));
-              sincronizarEstadoEnAsistenciasHoy(pagoRespaldo!.alumnoId, restaurados);
-              return restaurados;
-            });
-          }
-          const msg = formatearMensajeErrorSync("completar el saldo pendiente de la cuota", err);
-          reportarErrorSync(msg);
-          return { ok: false, error: msg };
-        }
+        return sincronizarCambioPago(
+          id,
+          pagoRespaldo,
+          () => apiCompletarSaldoPago(numId, metodo),
+          "completar el saldo pendiente de la cuota"
+        );
       }
 
       return { ok: true };
     },
-    [usuarioActual, sincronizarEstadoEnAsistenciasHoy, reportarErrorSync]
+    [usuarioActual, sincronizarEstadoEnAsistenciasHoy, sincronizarCambioPago]
   );
 
   const anularPago = useCallback(
@@ -339,33 +358,17 @@ export function usePagos({
 
       const numId = parseNumericId(id);
       if (numId != null && isApiRuntimeEnabled() && getStoredJwtToken()) {
-        try {
-          const dto = await apiAnularPago(numId, motivoLimpio);
-          const mapeado = mapPagoDtoToFront(dto);
-          setPagos((prev) => {
-            const actualizados = prev.map((p) => (p.id === id ? mapeado : p));
-            if (mapeado.alumnoId) {
-              sincronizarEstadoEnAsistenciasHoy(mapeado.alumnoId, actualizados);
-            }
-            return actualizados;
-          });
-        } catch (err: unknown) {
-          if (pagoRespaldo) {
-            setPagos((prev) => {
-              const restaurados = prev.map((p) => (p.id === id ? pagoRespaldo! : p));
-              sincronizarEstadoEnAsistenciasHoy(pagoRespaldo!.alumnoId, restaurados);
-              return restaurados;
-            });
-          }
-          const msg = formatearMensajeErrorSync("anular el comprobante de pago", err);
-          reportarErrorSync(msg);
-          return { ok: false, error: msg };
-        }
+        return sincronizarCambioPago(
+          id,
+          pagoRespaldo,
+          () => apiAnularPago(numId, motivoLimpio),
+          "anular el comprobante de pago"
+        );
       }
 
       return { ok: true };
     },
-    [usuarioActual, sincronizarEstadoEnAsistenciasHoy, reportarErrorSync]
+    [usuarioActual, sincronizarEstadoEnAsistenciasHoy, sincronizarCambioPago]
   );
 
   const eliminarPago = useCallback(
