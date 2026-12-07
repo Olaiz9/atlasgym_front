@@ -20,13 +20,11 @@ import {
   Alumno,
   Pago,
   EstadoPago,
-  EstadoCuenta,
   estadoCuentaDeAlumno,
   UsuarioSesion,
   Rutina,
   VideoTecnica,
   Plan,
-  Aviso,
   SesionEntrenamiento,
   RegistroAsistencia,
   DatosCobro,
@@ -55,7 +53,6 @@ import {
   calcularCupoSemanalAsistencia,
   fusionarAsistenciasDeFecha,
   fusionarAsistenciasDeRango,
-  recortarAsistenciasParaCacheLocal,
 } from "./asistencia-utils";
 import { generarUsernameAlumno } from "./validators";
 import {
@@ -78,7 +75,6 @@ import {
   apiCrearVideo,
   apiDarDeBajaAlumno,
   apiEliminarAsistencia,
-  apiEliminarPago,
   apiEliminarPlan,
   apiEliminarRutina,
   apiEliminarVideo,
@@ -101,7 +97,6 @@ import {
   esFallbackOfflineDemoPermitido,
   EVENTO_SESION_EXPIRADA,
   getStoredJwtToken,
-  getStoredTotemSecret,
   isApiRuntimeEnabled,
   permiteDatosDeEjemplo,
   RespuestaImportacionMasivaDto,
@@ -127,238 +122,28 @@ import {
   parseNumericId,
 } from "./api-mappers";
 
-const BACKEND_SYNCED_KEY = "atlas_backend_synced_v1";
+import {
+  CLAVES_CACHE_SESION,
+  estaSincronizadoConBackend,
+  marcarSincronizadoConBackend,
+  guardarCacheLocalAsistencias,
+  usaCacheLocal,
+  borrarCopiasLocalesDeDatos,
+  INTERVALO_REFRESCO_DATOS_MS,
+  borrarCredencialesLegadas,
+  esConflictoDeVersion,
+  formatearMensajeErrorSync,
+  USUARIO_ADMIN_DEFAULT,
+  ID_VIDEOS_EJEMPLO,
+} from "./store-cache-local";
+import type {
+  AppDataContextValue,
+  ErrorSincronizacion,
+  ResultadoAgregarAlumno,
+  ResultadoAgregarPago,
+} from "./store-tipos";
 
-/** Datos personales/contables cacheados en el navegador que se borran al cerrar sesión. */
-const CLAVES_CACHE_SESION = [
-  "atlas_sesion_v1",
-  "atlas_alumnos_v1",
-  "atlas_pagos_v1",
-  "atlas_rutinas_v1",
-  "atlas_historial_v1",
-  "atlas_asistencias_v1",
-  "atlas_asistencias_v2",
-  "atlas_avisos_v2",
-  // Claves de versiones anteriores que ya nadie lee (pueden contener datos de demo o claves).
-  "atlas_credenciales_alumnos_v1",
-  "atlas_sesion",
-  "atlas_avisos_v1",
-];
-
-function estaSincronizadoConBackend(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return localStorage.getItem(BACKEND_SYNCED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function marcarSincronizadoConBackend(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(BACKEND_SYNCED_KEY, "1");
-  } catch {}
-}
-
-function guardarCacheLocalAsistencias(lista: RegistroAsistencia[]): void {
-  if (typeof window === "undefined" || !usaCacheLocal()) return;
-  const hoy = fechaLocalHoy();
-  const recortada = recortarAsistenciasParaCacheLocal(lista, hoy, 7, 500);
-  try {
-    localStorage.setItem("atlas_asistencias_v2", JSON.stringify(recortada));
-  } catch {
-    try {
-      const soloHoy = recortarAsistenciasParaCacheLocal(lista, hoy, 0, 150);
-      localStorage.setItem("atlas_asistencias_v2", JSON.stringify(soloHoy));
-    } catch {}
-  }
-}
-
-/**
- * Versiones anteriores guardaban en el navegador del titular las claves de los socios
- * ("atlas_credenciales_alumnos_v1", con un hash debil que se revierte por fuerza bruta).
- * Ya no se guardan: las claves solo viven (hasheadas con BCrypt) en el servidor.
- * Esta funcion borra lo que haya quedado en dispositivos que usaron esas versiones.
- */
-const CLAVE_LEGADA_CREDENCIALES = "atlas_credenciales_alumnos_v1";
-/**
- * Copia local de socios, pagos, rutinas, etc. en el navegador: SOLO en modo demo o tests.
- * Con el servidor real, los datos viven en memoria y siempre vienen del servidor: dos titulares con
- * el celular abierto no trabajan sobre una copia vieja, y el padrón (con DNIs) no queda guardado
- * en el teléfono.
- */
-function usaCacheLocal(): boolean {
-  return !isApiRuntimeEnabled() || permiteDatosDeEjemplo();
-}
-
-/** Copias locales que dejaron versiones anteriores (con el servidor real ya no se leen). */
-const CLAVES_COPIA_LOCAL_DATOS = [
-  "atlas_alumnos_v1",
-  "atlas_pagos_v1",
-  "atlas_rutinas_v1",
-  "atlas_planes_v1",
-  "atlas_historial_v1",
-  "atlas_videos_v1",
-  "atlas_videos_v2",
-  "atlas_asistencias_v1",
-];
-
-function borrarCopiasLocalesDeDatos(): void {
-  if (typeof window === "undefined" || usaCacheLocal()) return;
-  const claves = [...CLAVES_COPIA_LOCAL_DATOS];
-  // La tablet del tótem sí necesita sus ingresos recientes para funcionar sin internet
-  if (!getStoredTotemSecret()) claves.push("atlas_asistencias_v2");
-  for (const clave of claves) {
-    try {
-      localStorage.removeItem(clave);
-    } catch {}
-  }
-}
-
-/** Cada cuánto se vuelven a pedir socios, pagos e ingresos de hoy con la app abierta. */
-const INTERVALO_REFRESCO_DATOS_MS = 60_000;
-
-function borrarCredencialesLegadas(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(CLAVE_LEGADA_CREDENCIALES);
-  } catch {}
-}
-
-/** 409 del servidor porque otro titular guardó la misma ficha antes. */
-function esConflictoDeVersion(err: unknown): boolean {
-  return (
-    (err as { status?: number } | null)?.status === 409 &&
-    err instanceof Error &&
-    err.message.startsWith("Otro titular")
-  );
-}
-
-function formatearMensajeErrorSync(accion: string, err: unknown): string {
-  const detalle = err instanceof Error ? err.message : "Error de conexión";
-  if (detalle.includes("HTTP 401")) {
-    return `No se pudo ${accion}: tu sesión expiró. Por favor cerrá sesión e ingresá nuevamente.`;
-  }
-  if (esErrorDeRed(err)) {
-    return `No se pudo ${accion}: sin conexión con el servidor central. Verificá la red e intentá nuevamente.`;
-  }
-  return `No se pudo ${accion}: ${detalle}`;
-}
-
-const USUARIO_ADMIN_DEFAULT: UsuarioSesion = {
-  id: "u1",
-  nombre: "Julián Pérez",
-  email: "admin@atlasgym.com",
-  rol: "ADMIN",
-};
-
-/** IDs de los videos de ejemplo de mock-data (YouTube); fuera del modo demo no se muestran. */
-const ID_VIDEOS_EJEMPLO = new Set(VIDEOS_TECNICA_MOCK.map((v) => v.id));
-
-export interface ErrorSincronizacion {
-  id: string;
-  mensaje: string;
-}
-
-export type ResultadoAgregarAlumno =
-  | { ok: true; alumno: Alumno }
-  | { ok: false; error: string; status?: number };
-
-export type ResultadoAgregarPago =
-  | { ok: true; pago: Pago }
-  | { ok: false; error: string; esIncierto?: boolean; status?: number };
-
-interface AppDataContextValue {
-  alumnos: Alumno[];
-  pagos: Pago[];
-  rutinas: Rutina[];
-  videosTecnica: VideoTecnica[];
-  planes: Plan[];
-  avisos: Aviso[];
-  usuarioActual: UsuarioSesion | null;
-  ultimoErrorSync: ErrorSincronizacion | null;
-  /** false mientras llega la primera carga del servidor después de iniciar sesión. */
-  datosListos: boolean;
-  limpiarErrorSync: () => void;
-  actualizarUsuarioActual: (
-    cambios: Partial<UsuarioSesion> & { password?: string; passwordActual?: string }
-  ) => void;
-  guardarPerfilUsuario: (
-    cambios: Partial<UsuarioSesion> & { password?: string; passwordActual?: string }
-  ) => Promise<{ ok: boolean; error?: string }>;
-  iniciarSesion: (
-    rolOIdentificador?: "ADMIN" | "ALUMNO" | string,
-    emailOPassword?: string,
-    passwordOpcional?: string
-  ) => Promise<{ ok: boolean; error?: string }>;
-  cerrarSesion: () => void;
-  agregarAlumno: (alumno: Omit<Alumno, "id">) => Promise<ResultadoAgregarAlumno>;
-  actualizarAlumno: (id: string, cambios: Partial<Omit<Alumno, "id">>) => void;
-  eliminarAlumno: (id: string) => void;
-  asignarCredencialesAlumno: (alumnoId: string, usuario: string, password: string) => Promise<void>;
-  blanquearClaveAlumno: (
-    alumnoId: string
-  ) => Promise<{ ok: boolean; usuario?: string; claveTemporal?: string; error?: string }>;
-  importarAlumnosMasivo: (
-    filas: FilaImportacionAlumno[]
-  ) => Promise<{ ok: boolean; resumen?: RespuestaImportacionMasivaDto; error?: string }>;
-  marcarAsistenciaAlumno: (id: string, fecha?: string) => void;
-  agregarPago: (
-    pago: Omit<Pago, "id"> & { usuarioApp?: string; passwordApp?: string }
-  ) => Promise<ResultadoAgregarPago>;
-  refrescarPagos: () => Promise<boolean>;
-  actualizarEstadoPago: (id: string, estado: EstadoPago) => void;
-  completarSaldoPago: (id: string, metodo?: string) => Promise<{ ok: boolean; error?: string }>;
-  datosCobro: DatosCobro;
-  guardarDatosCobro: (datos: { alias: string; titular: string }) => Promise<{ ok: boolean; error?: string }>;
-  anularPago: (id: string, motivo: string) => Promise<{ ok: boolean; error?: string }>;
-  eliminarPago: (id: string) => void;
-  agregarRutina: (rutina: Omit<Rutina, "id">) => Rutina;
-  actualizarRutina: (id: string, cambios: Partial<Omit<Rutina, "id">>) => void;
-  asignarRutinaAAlumno: (rutinaId: string, alumnoId: string) => void;
-  eliminarRutina: (id: string) => void;
-  getRutinaDeAlumno: (alumnoId: string) => Rutina | undefined;
-  agregarVideoTecnica: (video: Omit<VideoTecnica, "id">) => VideoTecnica;
-  eliminarVideoTecnica: (id: string) => void;
-  agregarPlan: (plan: Omit<Plan, "id">) => Plan;
-  actualizarPlan: (id: string, cambios: Partial<Omit<Plan, "id">>) => void;
-  eliminarPlan: (id: string) => { ok: boolean; motivo?: string };
-  crearAviso: (aviso: Omit<Aviso, "id" | "leidoPor">) => Aviso;
-  marcarAvisoLeido: (avisoId: string, usuarioId: string) => void;
-  marcarTodosAvisosLeidos: (usuarioId: string) => void;
-  eliminarAviso: (avisoId: string) => void;
-  getAvisosParaUsuario: (usuario: UsuarioSesion | null) => Aviso[];
-  getCantidadAvisosNoLeidos: (usuario: UsuarioSesion | null) => number;
-  getAlumno: (id: string) => Alumno | undefined;
-  getEstadoCuenta: (alumnoId: string) => EstadoCuenta;
-  getPagosDeAlumno: (alumnoId: string) => Pago[];
-  // Historial de entrenamiento
-  sesionesEntrenamiento: SesionEntrenamiento[];
-  guardarSesion: (sesion: Omit<SesionEntrenamiento, "id">) => void;
-  getUltimaSesion: (alumnoId: string, rutinaId: string, diaId: string) => SesionEntrenamiento | undefined;
-  // Módulo de Asistencias y Tótem
-  asistencias: RegistroAsistencia[];
-  refrescarAsistencias: () => Promise<void>;
-  cargarHistorialAsistenciasRango: (
-    desde: string,
-    hasta: string
-  ) => Promise<{ ok: boolean; cantidad?: number; error?: string }>;
-  registrarAsistenciaPorDni: (
-    dni: string,
-    opciones?: { omitirApiRemota?: boolean }
-  ) => {
-    ok: boolean;
-    yaRegistrado?: boolean;
-    alumno?: Alumno;
-    estadoCuenta?: EstadoCuenta;
-    motivo?: string;
-    asistenciasSemana?: number;
-    limiteDiasSemana?: number | null;
-    excedeLimiteSemanal?: boolean;
-  };
-  eliminarAsistencia: (id: string) => void;
-}
+export type { ErrorSincronizacion, ResultadoAgregarAlumno, ResultadoAgregarPago } from "./store-tipos";
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
 
