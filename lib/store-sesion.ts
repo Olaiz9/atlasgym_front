@@ -16,6 +16,7 @@ import {
 } from "./types";
 import { fechaLocalHoy, restarDiasFechaLocal } from "./date-utils";
 import { normalizarDni } from "./asistencia-utils";
+import { CLAVE_ADMIN_DEFAULT, CLAVE_ALUMNO_DEFAULT } from "./auth-utils";
 import {
   apiActualizarPerfil,
   apiGetAlumnos,
@@ -224,7 +225,7 @@ export function useSesion({
       ]);
       if (Array.isArray(alumnosDto)) setAlumnos(alumnosDto.map(mapAlumnoDtoToFront));
       if (Array.isArray(pagosDto)) setPagos(pagosDto.map(mapPagoDtoToFront));
-      refrescarAsistencias();
+      void refrescarAsistencias();
     };
     const intervalo = setInterval(refrescar, INTERVALO_REFRESCO_DATOS_MS);
     return () => clearInterval(intervalo);
@@ -276,14 +277,14 @@ export function useSesion({
             ? "admin@atlasgym.com"
             : "lucia.fernandez@mail.com";
         passwordEfectivo =
-          arg3 !== undefined ? arg3 : rolFiltro === "ADMIN" ? "admin123" : "alumno123";
+          arg3 !== undefined ? arg3 : rolFiltro === "ADMIN" ? CLAVE_ADMIN_DEFAULT : CLAVE_ALUMNO_DEFAULT;
       } else if (arg2 !== undefined) {
         emailEfectivo = (arg1 || "").trim();
         passwordEfectivo = arg2;
       } else if (arg1 === "ADMIN" || arg1 === "ALUMNO") {
         rolFiltro = arg1;
         emailEfectivo = rolFiltro === "ADMIN" ? "admin@atlasgym.com" : "lucia.fernandez@mail.com";
-        passwordEfectivo = rolFiltro === "ADMIN" ? "admin123" : "alumno123";
+        passwordEfectivo = rolFiltro === "ADMIN" ? CLAVE_ADMIN_DEFAULT : CLAVE_ALUMNO_DEFAULT;
       }
 
       if (!emailEfectivo) {
