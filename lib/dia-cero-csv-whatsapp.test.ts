@@ -66,6 +66,8 @@ describe("Etapa 6 — Kit de Día Cero (Importador CSV Masivo y WhatsApp 1-Clic)
 
     const link = construirUrlWaMe("011 15-4455-6677", msg);
     expect(link.startsWith("https://wa.me/5491144556677?text=")).toBe(true);
+    // Sin celular, WhatsApp abre el mensaje y pide elegir el contacto.
+    expect(construirUrlWaMe(null, "hola")).toBe("https://wa.me/?text=hola");
 
     const bienvenida = mensajeCredencialesBienvenidaWhatsapp({
       nombre: "Camila Sosa",

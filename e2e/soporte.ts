@@ -132,6 +132,11 @@ export class ApiAtlas {
     })
   }
 
+  /** Usuario y clave que el titular le asigna al socio (el primer ingreso exige cambiarla). */
+  asignarCredenciales(alumnoId: number, usuario: string, password: string) {
+    return this.llamar('post', `/alumnos/${alumnoId}/credenciales`, { usuario, password })
+  }
+
   registrarPago(alumnoId: number, planId: number, monto: number, metodo = 'EFECTIVO') {
     const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' })
     return this.llamar('post', '/pagos', {
@@ -168,4 +173,31 @@ export class ApiAtlas {
     const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' })
     return this.llamar('get', `/asistencias?fecha=${hoy}`)
   }
+}
+
+// ---------- Socio que entra a ver su rutina ----------
+
+/** Crea un socio con plan, la rutina de ejemplo asignada y clave provisoria. Devuelve su DNI y la clave. */
+export async function crearSocioConRutina(request: APIRequestContext, prefijo: string) {
+  const api = await ApiAtlas.comoTitular(request)
+  const plan = await api.crearPlan(`${prefijo} ${letrasUnicas()}`, 20000)
+  const rutina = await api.crearRutina(`${prefijo} ${letrasUnicas()}`)
+  const dni = dniUnico()
+  const alumno = await api.crearAlumno(`Alumno ${letrasUnicas()}`, dni, plan.id)
+  await api.editarAlumno(alumno.id, { rutinaId: rutina.id })
+  const clave = 'SocioPrueba2026!'
+  await api.asignarCredenciales(alumno.id, dni, clave)
+  return { dni, clave }
+}
+
+/** Entra como ese socio y hace el cambio de clave inicial que pide la app la primera vez. */
+export async function entrarComoSocioNuevo(page: Page, dni: string, clave: string) {
+  await iniciarSesion(page, dni, clave)
+  await expect(page).not.toHaveURL(/\/login/)
+  await expect(page.getByText('Actualizá tu contraseña inicial')).toBeVisible()
+  await page.getByPlaceholder('Clave provisoria...').fill(clave)
+  await page.getByPlaceholder('Nueva contraseña...', { exact: true }).fill('SocioNueva2026!')
+  await page.getByPlaceholder('Repetí la nueva contraseña...', { exact: true }).fill('SocioNueva2026!')
+  await page.getByRole('button', { name: 'Guardar nueva clave' }).click()
+  await expect(page.getByText('Actualizá tu contraseña inicial')).toBeHidden()
 }
