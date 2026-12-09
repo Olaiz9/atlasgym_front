@@ -1,5 +1,6 @@
 'use client'
 
+import { CampoKg } from './campo-kg'
 import { useState } from 'react'
 import { Ejercicio, RegistroSerie, SesionEjercicio, VideoTecnica } from '@/lib/types'
 import { Check, Play } from 'lucide-react'
@@ -105,15 +106,10 @@ export function PanelEjercicio({
                 {previa && typeof previa.kg === 'number' && typeof previa.reps === 'number' ? `${previa.kg} kg × ${previa.reps}` : '—'}
               </span>
               <span role="cell">
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step={0.5}
-                  value={serie.kg || ''}
-                  onChange={(e) => cambiarSerie(serie.serieNumero, 'kg', parseFloat(e.target.value) || 0)}
-                  aria-label={`KG serie ${serie.serieNumero}`}
-                  placeholder="0"
+                <CampoKg
+                  valor={serie.kg}
+                  onChange={(kg) => cambiarSerie(serie.serieNumero, 'kg', kg)}
+                  etiqueta={`KG serie ${serie.serieNumero}`}
                   className={claseInput}
                 />
               </span>
